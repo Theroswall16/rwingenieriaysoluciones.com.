@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#18181b">
+
+<!-- CONEXIÓN PARA QUE SEA INSTALABLE (PWA) -->
+<link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RW Enterprise">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+
+<title>RW Ingeniería y Soluciones | Enterprise v4</title>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<!-- Incluimos Chart.js para el panel directivo -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+/* VARIABLES Y TEMA ENTERPRISE */
+:root {
+  --royal: #27272a; --royal-dk: #18181b; --royal-md: #3f3f46; --royal-lt: #52525b;
+  --cyan: #ff5722; --cyan-lt: #ff8a50; --cyan-dim: rgba(255,87,34,.1);
+  --bg: #f4f4f5; --srf: #fff; --srf2: #e4e4e7; --srf3: #fafafa;
+  --txt: #18181b; --muted: #71717a; --bdr: rgba(24,24,27,.13);
+  --grn: #10b981; --amb: #f59e0b; --red: #ef4444; --blu: #3b82f6;
+  --r: 16px; --sh: 0 4px 15px rgba(0,0,0,0.06);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; font-family: 'Raleway', sans-serif; background: var(--bg); color: var(--txt); }
+button { font-family: inherit; cursor: pointer; border: none; outline: none; }
+input, select, textarea { font-family: inherit; }
+
+/* LAYOUT PRINCIPAL */
+.screen { display: none; position: fixed; inset: 0; overflow: hidden; flex-direction: column; }
+.screen.active { display: flex; }
+.app-hdr { background: linear-gradient(135deg, var(--royal-dk), var(--royal)); padding: 15px 20px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; box-shadow: 0 4px 20px rgba(0,0,0,.2); z-index: 50; }
+.hdr-brand { display: flex; align-items: center; gap: 10px; }
+.hdr-badge { width: 36px; height: 36px; background: linear-gradient(135deg, var(--cyan), var(--cyan-lt)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900; color: #fff; }
+.hdr-title { color: #fff; font-size: 16px; font-weight: 800; line-height: 1.2; }
+.hdr-sub { color: var(--cyan-lt); font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.btn-logout { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; }
+.app-content { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-bottom: 80px; }
+
+/* NAVEGACION INFERIOR */
+.bot-nav { position: absolute; bottom: 0; width: 100%; background: #fff; border-top: 1px solid var(--bdr); display: flex; padding-bottom: var(--safe-bot); z-index: 40; }
+.bn-item { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 12px 5px; background: transparent; color: var(--muted); transition: 0.2s; }
+.bn-item.active { color: var(--cyan); }
+.bn-ico { font-size: 22px; margin-bottom: 4px; transition: 0.2s; }
+.bn-item.active .bn-ico { transform: scale(1.15); }
+.bn-lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; }
+
+/* COMPONENTES UI */
+.page { display: none; padding: 20px; animation: fadeIn 0.3s ease; }
+.page.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+.card { background: #fff; border-radius: var(--r); box-shadow: var(--sh); border: 1px solid var(--bdr); margin-bottom: 15px; overflow: hidden; }
+.card-body { padding: 16px; }
+.sec-title { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin: 20px 0 12px; }
+
+.btn { padding: 12px 20px; border-radius: 12px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; }
+.btn:active { transform: scale(0.97); }
+.btn-p { background: linear-gradient(135deg, var(--royal), var(--royal-md)); color: #fff; }
+.btn-c { background: linear-gradient(135deg, var(--cyan), var(--cyan-lt)); color: #fff; }
+.btn-g { background: var(--srf3); border: 1px solid var(--bdr); color: var(--royal-dk); }
+.btn-w { width: 100%; }
+.btn-sm { padding: 8px 14px; font-size: 12px; }
+
+.badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 800; text-transform: uppercase; display: inline-block; }
+.bg-cyan { background: var(--cyan-dim); color: var(--cyan); }
+.bg-grn { background: rgba(16,185,129,.1); color: var(--grn); }
+.bg-amb { background: rgba(245,158,11,.1); color: var(--amb); }
+.bg-blu { background: rgba(59,130,246,.1); color: var(--blu); }
+
+/* FORMULARIOS */
+.fg { margin-bottom: 15px; }
+.fl { display: block; font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+.fi { width: 100%; padding: 12px 16px; border: 1.5px solid var(--bdr); border-radius: 10px; font-size: 14px; background: var(--srf3); color: var(--txt); transition: 0.2s; }
+.fi:focus { outline: none; border-color: var(--cyan); background: #fff; box-shadow: 0 0 0 4px var(--cyan-dim); }
+
+/* CUADRICULA CARPETAS TECNICO */
+.folder-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.folder-btn { background: #fff; border: 1px solid var(--bdr); border-radius: 16px; padding: 20px 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: var(--sh); transition: 0.2s; }
+.folder-btn:active { background: var(--srf2); }
+.folder-ico { font-size: 32px; margin-bottom: 10px; }
+.folder-lbl { font-size: 13px; font-weight: 800; color: var(--royal-dk); text-align: center; }
+.folder-count { background: var(--cyan); color: #fff; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 10px; margin-top: 5px; }
+
+/* MODALES */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.6); backdrop-filter: blur(5px); z-index: 100; align-items: flex-end; }
+.overlay.open { display: flex; }
+.drawer { background: #fff; width: 100%; max-height: 90vh; border-radius: 24px 24px 0 0; display: flex; flex-direction: column; animation: slideUp 0.3s ease; }
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.drawer-hdr { padding: 20px; border-bottom: 1px solid var(--bdr); display: flex; justify-content: space-between; align-items: center; }
+.drawer-hdr h3 { font-size: 18px; font-weight: 900; }
+.drawer-body { padding: 20px; overflow-y: auto; flex: 1; }
+.btn-close { width: 36px; height: 36px; border-radius: 50%; background: var(--srf2); display: flex; align-items: center; justify-content: center; font-weight: bold; color: var(--muted); }
+
+/* TOAST */
+#toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-100px); background: var(--royal-dk); color: #fff; padding: 12px 24px; border-radius: 30px; font-size: 13px; font-weight: 700; z-index: 999; opacity: 0; transition: 0.3s; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+#toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+/* LOGIN SCREEN */
+#scr-login { background: linear-gradient(160deg, var(--royal-dk) 0%, var(--royal) 50%, var(--royal-md) 100%); align-items: center; justify-content: center; padding: 20px; }
+.login-box { width: 100%; max-width: 400px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.1); padding: 40px 30px; border-radius: 24px; backdrop-filter: blur(20px); box-shadow: 0 20px 40px rgba(0,0,0,.5); }
+.login-box input { background: rgba(0,0,0,.3); border-color: rgba(255,255,255,.1); color: #fff; }
+.login-box input:focus { border-color: var(--cyan); background: rgba(0,0,0,.5); }
+.login-box .fl { color: rgba(255,255,255,.6); }
+
+.photo-preview img { max-width: 100%; border-radius: 12px; margin-top: 10px; border: 2px solid var(--cyan); }
+.fab { position: fixed; bottom: 85px; right: 20px; width: 60px; height: 60px; background: var(--cyan); color: #fff; border-radius: 50%; font-size: 30px; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 25px var(--cyan-dim); z-index: 30; }
+
+/* TABLAS RESPONSIVAS Y LISTAS */
+.data-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--bdr); font-size: 13px; }
+.data-row:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div id="toast">Mensaje</div>
+
+<!-- ========================================== -->
+<!-- LOGIN -->
+<!-- ========================================== -->
+<div class="screen active" id="scr-login">
+  <div class="login-box">
+    <div style="text-align: center; margin-bottom: 40px;">
+      <h1 style="font-size: 60px; font-weight: 900; color: #fff; line-height: 0.9;">R<span style="color:var(--cyan)">&W</span></h1>
+      <div style="font-size: 14px; font-weight: 800; color: #fff; letter-spacing: 3px; margin-top: 5px;">ENTERPRISE V4</div>
+      <div style="font-size: 11px; color: var(--muted); margin-top: 10px; text-transform: uppercase;">Gestión Integral de Operaciones</div>
+    </div>
+    <div class="fg"><label class="fl">Usuario</label><input id="l-user" class="fi" type="text" placeholder="ID corporativo"></div>
+    <div class="fg"><label class="fl">Contraseña</label><input id="l-pass" class="fi" type="password" placeholder="••••••••"></div>
+    <button class="btn btn-c btn-w" style="margin-top: 10px; padding: 15px;" onclick="app.login()">Ingresar al Sistema</button>
+  </div>
+</div>
+
+<!-- ========================================== -->
+<!-- PANEL ADMINISTRADOR -->
+<!-- ========================================== -->
+<div class="screen" id="scr-adm">
+  <div class="app-hdr">
+    <div class="hdr-brand">
+      <div class="hdr-badge">A</div>
+      <div><div class="hdr-title">Coordinación</div><div class="hdr-sub">Administrador</div></div>
+    </div>
+    <button class="btn-logout" onclick="app.logout()">Salir</button>
+  </div>
+  
+  <div class="app-content">
+    <!-- ADMIN: INICIO -->
+    <div class="page active" id="pg-adm-inicio">
+      <div class="sec-title">Resumen de Operación Hoy</div>
+      <div class="card card-body">
+        <div style="display:flex; justify-content:space-between; text-align:center; margin-bottom:15px">
+          <div><div style="font-size:24px; font-weight:900; color:var(--cyan)" id="kpi-ot-hoy">0</div><div class="fl">OTs Creadas</div></div>
+          <div><div style="font-size:24px; font-weight:900; color:var(--grn)" id="kpi-ot-fin">0</div><div class="fl">Finalizadas</div></div>
+          <div><div style="font-size:24px; font-weight:900; color:var(--amb)" id="kpi-moviles">0</div><div class="fl">Móviles</div></div>
+        </div>
+      </div>
+      
+      <div class="sec-title">Asistencia y Jornadas</div>
+      <div class="card card-body" id="list-adm-jornadas">
+        <!-- Rellenado por JS -->
+      </div>
+
+      <div class="sec-title">Últimas OTs Gestionadas</div>
+      <div id="list-adm-ots-recientes"></div>
+    </div>
+
+    <!-- ADMIN: GESTION OTS -->
+    <div class="page" id="pg-adm-ots">
+      <div class="sec-title">Gestión de OTs</div>
+      <div style="display:flex; gap:10px; margin-bottom:15px;">
+        <button class="btn btn-p btn-sm" style="flex:1" onclick="app.exportarOTsTotal()">📥 Exportar Todas</button>
+        <button class="btn btn-c btn-sm" style="flex:1" onclick="app.ui.openDrawer('dr-export-movil')">🚚 Exportar por Móvil</button>
+      </div>
+      <div id="list-adm-ots-todas"></div>
+      <button class="fab" onclick="app.ui.openDrawer('dr-crear-ot')">+</button>
+    </div>
+
+    <!-- ADMIN: BODEGA CENTRAL -->
+    <div class="page" id="pg-adm-bodega">
+      <div class="sec-title">Ingreso a Bodega Central</div>
+      <div class="card card-body">
+        <div class="fg">
+          <label class="fl">Código de Material (QR/Barras)</label>
+          <div style="display:flex; gap:10px;">
+            <input type="text" id="b-codigo" class="fi" placeholder="Ej. BOB-DROP-100">
+            <button class="btn btn-g" onclick="app.simularEscaneo()">📷</button>
+          </div>
+        </div>
+        <div class="fg"><label class="fl">Nombre / Descripción</label><input type="text" id="b-nombre" class="fi"></div>
+        <div class="fg"><label class="fl">Cantidad a Ingresar</label><input type="number" id="b-cant" class="fi"></div>
+        <button class="btn btn-p btn-w" onclick="app.ingresarBodegaCentral()">Guardar en Bodega</button>
+      </div>
+
+      <div class="sec-title">Transferir a Móvil</div>
+      <div class="card card-body">
+        <div class="fg"><label class="fl">Seleccionar Móvil</label><select id="t-movil" class="fi"></select></div>
+        <div class="fg"><label class="fl">Material de Bodega</label><select id="t-mat" class="fi"></select></div>
+        <div class="fg"><label class="fl">Cantidad a Transferir</label><input type="number" id="t-cant" class="fi"></div>
+        <button class="btn btn-c btn-w" onclick="app.transferirAMovil()">Asignar a Móvil</button>
+      </div>
+
+      <div class="sec-title">Inventario Central</div>
+      <div class="card card-body" id="list-adm-bodega"></div>
+    </div>
+
+    <!-- ADMIN: MOVILES -->
+    <div class="page" id="pg-adm-moviles">
+      <div class="sec-title">Crear Nueva Móvil</div>
+      <div class="card card-body">
+        <div class="fg"><label class="fl">Identificador de la Móvil</label><input type="text" id="m-id" class="fi" placeholder="Ej. Móvil 1"></div>
+        <div class="fg"><label class="fl">Seleccionar Integrantes (2 a 5)</label>
+          <select id="m-users" class="fi" multiple style="height:120px; padding:8px;">
+            <!-- Rellenado por JS -->
+          </select>
+          <small style="color:var(--muted); font-size:11px">Mantén presionado Ctrl (o arrastra en móvil) para múltiple selección.</small>
+        </div>
+        <button class="btn btn-p btn-w" onclick="app.crearMovil()">Registrar Móvil</button>
+      </div>
+
+      <div class="sec-title">Móviles Activas</div>
+      <div id="list-adm-moviles"></div>
+    </div>
+
+    <!-- ADMIN: CONFIG/USUARIOS -->
+    <div class="page" id="pg-adm-cfg">
+      <div class="sec-title">Crear Usuario</div>
+      <div class="card card-body">
+        <div class="fg"><label class="fl">Nombre Completo</label><input type="text" id="u-nombre" class="fi"></div>
+        <div class="fg"><label class="fl">Usuario de Acceso</label><input type="text" id="u-user" class="fi"></div>
+        <div class="fg"><label class="fl">Contraseña</label><input type="password" id="u-pass" class="fi"></div>
+        <div class="fg"><label class="fl">Rol en el Sistema</label>
+          <select id="u-rol" class="fi">
+            <option value="tec_lider">Técnico Líder (Gestiona OTs)</option>
+            <option value="aux">Auxiliar / Liniero / Empalmador</option>
+            <option value="admin">Administrador Total</option>
+            <option value="dir">Directivo / Socio</option>
+          </select>
+        </div>
+        <button class="btn btn-p btn-w" onclick="app.crearUsuario()">Crear Usuario</button>
+      </div>
+      <div class="sec-title">Usuarios Registrados</div>
+      <div class="card card-body" id="list-adm-usuarios"></div>
+    </div>
+  </div>
+
+  <div class="bot-nav" id="bot-nav-adm">
+    <button class="bn-item active" onclick="app.ui.nav('adm', 'inicio', this)"><div class="bn-ico">📊</div><div class="bn-lbl">Inicio</div></button>
+    <button class="bn-item" onclick="app.ui.nav('adm', 'ots', this)"><div class="bn-ico">📋</div><div class="bn-lbl">OTs</div></button>
+    <button class="bn-item" onclick="app.ui.nav('adm', 'bodega', this)"><div class="bn-ico">📦</div><div class="bn-lbl">Bodega</div></button>
+    <button class="bn-item" onclick="app.ui.nav('adm', 'moviles', this)"><div class="bn-ico">🚚</div><div class="bn-lbl">Móviles</div></button>
+    <button class="bn-item" onclick="app.ui.nav('adm', 'cfg', this)"><div class="bn-ico">⚙️</div><div class="bn-lbl">Config</div></button>
+  </div>
+</div>
+
+<!-- ========================================== -->
+<!-- PANEL TÉCNICO LÍDER & AUXILIAR -->
+<!-- ========================================== -->
+<div class="screen" id="scr-tec">
+  <div class="app-hdr" style="background: linear-gradient(135deg, var(--royal-dk), var(--cyan-lt));">
+    <div class="hdr-brand">
+      <div class="hdr-badge" style="background: #fff; color: var(--cyan);">👷</div>
+      <div><div class="hdr-title" id="t-hdr-nom">Nombre Tec</div><div class="hdr-sub" id="t-hdr-rol">Rol</div></div>
+    </div>
+    <button class="btn-logout" onclick="app.logout()">Salir</button>
+  </div>
+  
+  <div class="app-content">
+    <!-- TEC: INICIO -->
+    <div class="page active" id="pg-tec-inicio">
+      <div class="card card-body" style="border-left: 4px solid var(--cyan); background: var(--royal-dk); color: #fff;">
+        <h3 style="margin-bottom: 5px;">Control de Jornada</h3>
+        <p style="font-size: 12px; color: rgba(255,255,255,.7); margin-bottom: 15px;">Se requiere selfie con EPP (GPS es opcional).</p>
+        <div style="display:flex; gap:10px;">
+          <button class="btn btn-c" style="flex:1" onclick="app.abrirTurno('in')">🟢 Iniciar Turno</button>
+          <button class="btn btn-g" style="flex:1; background:rgba(255,255,255,.1); color:#fff; border-color:rgba(255,255,255,.2)" onclick="app.abrirTurno('out')">🔴 Fin Turno</button>
+        </div>
+      </div>
+
+      <!-- Solo visible para Lider -->
+      <div id="tec-lider-dashboard">
+        <div class="sec-title">Mi Cuadrilla (Móvil)</div>
+        <div class="card card-body" id="list-tec-cuadrilla">Sin móvil asignada.</div>
+
+        <div class="sec-title">Gestión de OTs</div>
+        <div class="folder-grid">
+          <button class="folder-btn" onclick="app.verOTsPorTipo('Instalación')">
+            <div class="folder-ico">🏠</div><div class="folder-lbl">Instalaciones</div><div class="folder-count" id="c-inst">0</div>
+          </button>
+          <button class="folder-btn" onclick="app.verOTsPorTipo('Migración')">
+            <div class="folder-ico">🔄</div><div class="folder-lbl">Migraciones</div><div class="folder-count" id="c-migr">0</div>
+          </button>
+          <button class="folder-btn" onclick="app.verOTsPorTipo('Proyecto')">
+            <div class="folder-ico">🏗️</div><div class="folder-lbl">Proyectos</div><div class="folder-count" id="c-proy">0</div>
+          </button>
+          <button class="folder-btn" onclick="app.verOTsPorTipo('Replanteo')">
+            <div class="folder-ico">📐</div><div class="folder-lbl">Replanteos</div><div class="folder-count" id="c-repl">0</div>
+          </button>
+          <button class="folder-btn" style="grid-column: 1 / -1;" onclick="app.verOTsPorTipo('Desmonte')">
+            <div class="folder-ico">✂️</div><div class="folder-lbl">Desmontes</div><div class="folder-count" id="c-desm">0</div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TEC: LISTADO OTs (Para Aux también lectura) -->
+    <div class="page" id="pg-tec-ots">
+      <div class="sec-title" id="t-ots-title">Mis OTs</div>
+      <div id="list-tec-ots"></div>
+    </div>
+
+    <!-- TEC: MI BODEGA -->
+    <div class="page" id="pg-tec-bodega">
+      <div class="sec-title">Inventario en Mi Móvil</div>
+      <div class="card card-body" id="list-tec-bodega"></div>
+    </div>
+  </div>
+
+  <div class="bot-nav" id="bot-nav-tec">
+    <button class="bn-item active" onclick="app.ui.nav('tec', 'inicio', this)"><div class="bn-ico">🏠</div><div class="bn-lbl">Inicio</div></button>
+    <button class="bn-item" onclick="app.verTodasOTsTec(this)"><div class="bn-ico">📋</div><div class="bn-lbl">Mis OTs</div></button>
+    <button class="bn-item" onclick="app.ui.nav('tec', 'bodega', this)"><div class="bn-ico">📦</div><div class="bn-lbl">Mi Bodega</div></button>
+  </div>
+</div>
+
+<!-- ========================================== -->
+<!-- PANEL DIRECTIVO -->
+<!-- ========================================== -->
+<div class="screen" id="scr-dir">
+  <div class="app-hdr" style="background: var(--royal-dk);">
+    <div class="hdr-brand">
+      <div class="hdr-badge" style="background: var(--amb); color: #fff;">📊</div>
+      <div><div class="hdr-title">Dashboard</div><div class="hdr-sub">Directivo / Socios</div></div>
+    </div>
+    <button class="btn-logout" onclick="app.logout()">Salir</button>
+  </div>
+  <div class="app-content">
+    <div class="page active" id="pg-dir-inicio">
+      <div class="sec-title">Estado Global de la Operación</div>
+      <div class="card card-body">
+        <canvas id="chart-estado" style="width:100%; height:250px;"></canvas>
+      </div>
+      <div class="sec-title">Tipos de Trabajo Gestionados</div>
+      <div class="card card-body">
+        <canvas id="chart-tipos" style="width:100%; height:250px;"></canvas>
+      </div>
+      <div class="sec-title">Rendimiento por Móvil</div>
+      <div class="card card-body" id="list-dir-rendimiento"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================== -->
+<!-- DRAWERS (MODALES COMPARTIDOS) -->
+<!-- ========================================== -->
+
+<!-- Drawer: Crear OT (Admin) -->
+<div class="overlay" id="dr-crear-ot">
+  <div class="drawer">
+    <div class="drawer-hdr"><h3>📋 Nueva OT</h3><button class="btn-close" onclick="app.ui.closeDrawer('dr-crear-ot')">✕</button></div>
+    <div class="drawer-body">
+      <div class="fg"><label class="fl">Tipo de Trabajo</label>
+        <select class="fi" id="ot-tipo">
+          <option value="Instalación">Instalación Nueva</option>
+          <option value="Migración">Migración HFC a FTTH</option>
+          <option value="Proyecto">Proyecto Especial</option>
+          <option value="Desmonte">Desmonte de Red</option>
+          <option value="Replanteo">Replanteo de Red</option>
+        </select>
+      </div>
+      <div class="fg"><label class="fl">Cliente / Descripción</label><input type="text" id="ot-cliente" class="fi"></div>
+      <div class="fg"><label class="fl">Dirección o Coordenadas</label><input type="text" id="ot-dir" class="fi"></div>
+      <div class="fg"><label class="fl">Asignar a Móvil</label><select id="ot-movil" class="fi"></select></div>
+      <button class="btn btn-p btn-w" onclick="app.crearOT()">Crear y Asignar OT</button>
+    </div>
+  </div>
+</div>
+
+<!-- Drawer: Exportar OTs por móvil -->
+<div class="overlay" id="dr-export-movil">
+  <div class="drawer">
+    <div class="drawer-hdr"><h3>🚚 Exportar por Móvil</h3><button class="btn-close" onclick="app.ui.closeDrawer('dr-export-movil')">✕</button></div>
+    <div class="drawer-body">
+      <div class="fg"><label class="fl">Seleccionar Móvil</label><select id="exp-movil" class="fi"></select></div>
+      <div class="fg"><label class="fl">Fecha Inicio</label><input type="date" id="exp-d1" class="fi"></div>
+      <div class="fg"><label class="fl">Fecha Fin</label><input type="date" id="exp-d2" class="fi"></div>
+      <button class="btn btn-c btn-w" onclick="app.exportarOTsMovil()">Generar CSV</button>
+    </div>
+  </div>
+</div>
+
+<!-- Drawer: Registro de Turno (Selfie + Geo opcional) -->
+<div class="overlay" id="dr-turno">
+  <div class="drawer">
+    <div class="drawer-hdr"><h3>📸 Registro de Jornada</h3><button class="btn-close" onclick="app.ui.closeDrawer('dr-turno')">✕</button></div>
+    <div class="drawer-body" style="text-align: center;">
+      <p style="font-size: 13px; color: var(--muted); margin-bottom: 15px;">Asegúrate de llevar puesto tu EPP completo.</p>
+      <input type="file" id="turno-foto" accept="image/*" capture="user" style="display:none" onchange="app.previewFoto(this)">
+      <button class="btn btn-g btn-w" style="padding:20px; font-size:16px; margin-bottom:15px; border-style:dashed;" onclick="document.getElementById('turno-foto').click()">📷 Tomar Selfie</button>
+      <div id="turno-preview" class="photo-preview"></div>
+      <div id="turno-geo" style="font-size:11px; color:var(--cyan); margin: 10px 0; font-weight:bold;">📍 Buscando ubicación...</div>
+      <button class="btn btn-p btn-w" id="btn-guardar-turno" style="display:none;" onclick="app.guardarTurno()">Confirmar Registro</button>
+    </div>
+  </div>
+</div>
+
+<!-- Drawer: Gestionar OT (Técnico) -->
+<div class="overlay" id="dr-gestion-ot">
+  <div class="drawer">
+    <div class="drawer-hdr"><h3 id="got-title">Gestionar OT</h3><button class="btn-close" onclick="app.ui.closeDrawer('dr-gestion-ot')">✕</button></div>
+    <div class="drawer-body">
+      <div class="card card-body" style="background:var(--srf3)">
+        <strong id="got-cliente"></strong><br>
+        <small id="got-dir" style="color:var(--muted)"></small>
+      </div>
+
+      <div class="sec-title">1. Materiales Consumidos</div>
+      <div class="fg"><select id="got-mat-c" class="fi"></select></div>
+      <div style="display:flex; gap:10px;">
+        <input type="number" id="got-cant-c" class="fi" placeholder="Cant." style="width:80px">
+        <button class="btn btn-p" style="flex:1" onclick="app.addMaterial('consumido')">Agregar</button>
+      </div>
+      <ul id="list-got-c" style="font-size:12px; margin-top:10px; padding-left:20px;"></ul>
+
+      <div class="sec-title" id="sec-devolucion" style="display:none;">2. Materiales Devueltos (Desmonte/Migración)</div>
+      <div id="div-devolucion" style="display:none;">
+        <div class="fg"><input type="text" id="got-mat-d" class="fi" placeholder="Descripción del material devuelto"></div>
+        <div style="display:flex; gap:10px;">
+          <input type="number" id="got-cant-d" class="fi" placeholder="Cant." style="width:80px">
+          <button class="btn btn-g" style="flex:1" onclick="app.addMaterial('devuelto')">Agregar</button>
+        </div>
+        <ul id="list-got-d" style="font-size:12px; margin-top:10px; padding-left:20px;"></ul>
+      </div>
+
+      <button class="btn btn-c btn-w" style="margin-top:20px" onclick="app.finalizarOT()">✅ Finalizar OT</button>
+    </div>
+  </div>
+</div>
+
+<!-- Drawer: Ver Detalle OT (Admin) -->
+<div class="overlay" id="dr-ver-ot">
+  <div class="drawer">
+    <div class="drawer-hdr"><h3>Detalle OT</h3><button class="btn-close" onclick="app.ui.closeDrawer('dr-ver-ot')">✕</button></div>
+    <div class="drawer-body" id="det-ot-body"></div>
+  </div>
+</div>
+
+<!-- Drawer: Visor de Fotos -->
+<div class="overlay" id="dr-foto">
+  <div class="drawer" style="background: transparent; box-shadow: none;">
+    <div style="text-align: right; padding: 10px;"><button class="btn-close" style="background:rgba(255,255,255,.2); color:#fff;" onclick="app.ui.closeDrawer('dr-foto')">✕</button></div>
+    <div class="drawer-body" style="display:flex; align-items:center; justify-content:center;">
+      <img id="visor-img" src="" style="max-width:100%; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.5);">
+    </div>
+  </div>
+</div>
+
+<script>
+// ==========================================
+// REGISTRO DEL SERVICE WORKER PARA PWA
+// ==========================================
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => console.log('Service Worker registrado correctamente'))
+      .catch(err => console.log('Error al registrar Service Worker:', err));
+  });
+}
+
+// ==========================================
+// ESTADO GLOBAL Y LÓGICA CORE
+// ==========================================
+const STORE_KEY = 'rw_ent_v4_data';
+const USER_KEY = 'rw_ent_v4_user';
+
+let S = {
+  users: [
+    { id: 'u1', nombre: 'Admin Global', user: 'admin', pass: '123', rol: 'admin' },
+    { id: 'u2', nombre: 'Directivo Demo', user: 'dir', pass: '123', rol: 'dir' },
+    { id: 'u3', nombre: 'Líder Uno', user: 'tec1', pass: '123', rol: 'tec_lider' },
+    { id: 'u4', nombre: 'Auxiliar Dos', user: 'aux1', pass: '123', rol: 'aux' }
+  ],
+  ots: [],        // {id, tipo, cliente, dir, movil_id, estado, f_crea, f_fin, mat_c:[], mat_d:[]}
+  bodega: [],     // {id, cod, nom, cant}
+  moviles: [],    // {id, miembros:[], inv:[]}
+  jornadas: []    // {id, user_id, tipo, f, hora, lat, lng, foto}
+};
+
+let user = null; // Usuario actual
+let tempGeo = { lat: null, lng: null };
+let tempFoto = null;
+let tempTurnoTipo = '';
+let currentOT = null;
+let tempMatC = [];
+let tempMatD = [];
+let dirCharts = {};
+
+const app = {
+  init() {
+    const saved = localStorage.getItem(STORE_KEY);
+    if(saved) S = { ...S, ...JSON.parse(saved) };
+    
+    const savedUser = localStorage.getItem(USER_KEY);
+    if(savedUser) {
+      user = JSON.parse(savedUser);
+      this.route();
+    }
+  },
+  save() { localStorage.setItem(STORE_KEY, JSON.stringify(S)); },
+  uid() { return Date.now().toString(36) + Math.random().toString(36).substring(2); },
+  toast(msg) { 
+    const t = document.getElementById('toast'); 
+    t.textContent = msg; t.classList.add('show'); 
+    setTimeout(() => t.classList.remove('show'), 3000); 
+  },
+  
+  // LOGIN / ROUTING
+  login() {
+    const u = document.getElementById('l-user').value;
+    const p = document.getElementById('l-pass').value;
+    const found = S.users.find(x => x.user === u && x.pass === p);
+    if(found) {
+      user = found;
+      localStorage.setItem(USER_KEY, JSON.stringify(user));
+      this.route();
+    } else {
+      this.toast("Credenciales incorrectas");
+    }
+  },
+  logout() {
+    user = null;
+    localStorage.removeItem(USER_KEY);
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('scr-login').classList.add('active');
+    document.getElementById('l-user').value = '';
+    document.getElementById('l-pass').value = '';
+  },
+  route() {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    if (user.rol === 'admin') {
+      document.getElementById('scr-adm').classList.add('active');
+      this.ui.nav('adm', 'inicio', document.querySelector('#bot-nav-adm .bn-item:first-child'));
+    } else if (user.rol === 'tec_lider' || user.rol === 'aux') {
+      document.getElementById('scr-tec').classList.add('active');
+      document.getElementById('t-hdr-nom').textContent = user.nombre;
+      document.getElementById('t-hdr-rol').textContent = user.rol === 'tec_lider' ? 'Técnico Líder' : 'Auxiliar';
+      
+      // Mostrar/Ocultar modulo de lider
+      document.getElementById('tec-lider-dashboard').style.display = user.rol === 'tec_lider' ? 'block' : 'none';
+      // Solo el lider ve la bodega en el menu inferior
+      if(user.rol === 'aux') document.querySelector('#bot-nav-tec .bn-item:nth-child(3)').style.display = 'none';
+
+      this.ui.nav('tec', 'inicio', document.querySelector('#bot-nav-tec .bn-item:first-child'));
+    } else if (user.rol === 'dir') {
+      document.getElementById('scr-dir').classList.add('active');
+      this.renderDirDash();
+    }
+  },
+
+  // ------------------------------------------
+  // LÓGICA ADMINISTRADOR
+  // ------------------------------------------
+  renderAdmInicio() {
+    const hoyStr = new Date().toLocaleDateString('es-CO');
+    const otsHoy = S.ots.filter(o => new Date(o.f_crea).toLocaleDateString('es-CO') === hoyStr);
+    const otsFin = otsHoy.filter(o => o.estado === 'finalizada');
+    
+    document.getElementById('kpi-ot-hoy').textContent = otsHoy.length;
+    document.getElementById('kpi-ot-fin').textContent = otsFin.length;
+    document.getElementById('kpi-moviles').textContent = S.moviles.length;
+
+    // Jornadas
+    const listJ = document.getElementById('list-adm-jornadas');
+    const jornadasHoy = S.jornadas.filter(j => j.f === hoyStr).reverse().slice(0, 5);
+    listJ.innerHTML = jornadasHoy.length ? jornadasHoy.map(j => {
+      const u = S.users.find(x => x.id === j.user_id);
+      const icon = j.tipo === 'in' ? '🟢 IN ' : '🔴 OUT';
+      const geoInfo = j.lat !== null ? `Lat:${j.lat.toFixed(3)}, Lng:${j.lng.toFixed(3)}` : `Sin GPS (Apertura local)`;
+      return `<div class="data-row" style="align-items:center;">
+        <div><b>${icon}</b> ${u?.nombre || 'Desconocido'}<br><small style="color:var(--muted)">${j.hora} | ${geoInfo}</small></div>
+        <button class="btn btn-sm btn-g" onclick="app.verFoto('${j.foto}')">📸</button>
+      </div>`;
+    }).join('') : '<small>Sin registros hoy.</small>';
+
+    // OTs Recientes
+    const listO = document.getElementById('list-adm-ots-recientes');
+    const rec = [...S.ots].reverse().slice(0, 5);
+    listO.innerHTML = rec.length ? rec.map(o => this.tplOTCard(o)).join('') : '<small>No hay OTs.</small>';
+  },
+
+  renderAdmOTs() {
+    // Llenar selects para modal
+    const slc = document.getElementById('ot-movil');
+    slc.innerHTML = '<option value="">-- Seleccionar --</option>' + S.moviles.map(m => `<option value="${m.id}">${m.id}</option>`).join('');
+    
+    const expSlc = document.getElementById('exp-movil');
+    expSlc.innerHTML = '<option value="todas">Todas las Móviles</option>' + S.moviles.map(m => `<option value="${m.id}">${m.id}</option>`).join('');
+
+    // Listar
+    const list = document.getElementById('list-adm-ots-todas');
+    list.innerHTML = S.ots.length ? [...S.ots].reverse().map(o => this.tplOTCard(o)).join('') : '<small>Sin registros.</small>';
+  },
+
+  crearOT() {
+    const tipo = document.getElementById('ot-tipo').value;
+    const cl = document.getElementById('ot-cliente').value;
+    const dir = document.getElementById('ot-dir').value;
+    const mov = document.getElementById('ot-movil').value;
+
+    if(!cl || !dir || !mov) return this.toast("Llene todos los campos");
+
+    S.ots.push({
+      id: this.uid(), tipo, cliente: cl, dir, movil_id: mov,
+      estado: 'agendada', f_crea: new Date().toISOString(), f_fin: null,
+      mat_c: [], mat_d: []
+    });
+    this.save();
+    this.toast("OT Creadada y Asignada");
+    this.ui.closeDrawer('dr-crear-ot');
+    this.renderAdmOTs();
+    document.getElementById('ot-cliente').value = '';
+    document.getElementById('ot-dir').value = '';
+  },
+
+  renderAdmBodega() {
+    const list = document.getElementById('list-adm-bodega');
+    list.innerHTML = S.bodega.length ? S.bodega.map(b => `<div class="data-row">
+      <div><b>${b.nom}</b><br><small>${b.cod}</small></div>
+      <div style="font-weight:900; font-size:16px; color:var(--cyan)">${b.cant}</div>
+    </div>`).join('') : '<small>Bodega vacía.</small>';
+
+    // Selects transfer
+    document.getElementById('t-movil').innerHTML = S.moviles.map(m => `<option value="${m.id}">${m.id}</option>`).join('');
+    document.getElementById('t-mat').innerHTML = S.bodega.map(b => `<option value="${b.id}">${b.nom} (Disp: ${b.cant})</option>`).join('');
+  },
+
+  simularEscaneo() {
+    const code = "CODE-" + Math.floor(Math.random()*10000);
+    document.getElementById('b-codigo').value = code;
+    this.toast("Código simulado escaneado");
+  },
+
+  ingresarBodegaCentral() {
+    const cod = document.getElementById('b-codigo').value;
+    const nom = document.getElementById('b-nombre').value;
+    const cant = parseInt(document.getElementById('b-cant').value);
+
+    if(!cod || !nom || !cant) return this.toast("Datos inválidos");
+    
+    let ex = S.bodega.find(b => b.cod === cod || b.nom === nom);
+    if(ex) { ex.cant += cant; } else { S.bodega.push({id:this.uid(), cod, nom, cant}); }
+    
+    this.save();
+    this.toast("Material ingresado");
+    this.renderAdmBodega();
+    document.getElementById('b-codigo').value = '';
+    document.getElementById('b-nombre').value = '';
+    document.getElementById('b-cant').value = '';
+  },
+
+  transferirAMovil() {
+    const m_id = document.getElementById('t-movil').value;
+    const b_id = document.getElementById('t-mat').value;
+    const cant = parseInt(document.getElementById('t-cant').value);
+
+    if(!m_id || !b_id || !cant || cant <= 0) return this.toast("Datos inválidos");
+
+    let mat = S.bodega.find(b => b.id === b_id);
+    let movil = S.moviles.find(m => m.id === m_id);
+
+    if(mat.cant < cant) return this.toast("Stock insuficiente en bodega");
+
+    mat.cant -= cant;
+    let invItem = movil.inv.find(i => i.id === b_id);
+    if(invItem) { invItem.cant += cant; } else { movil.inv.push({id: b_id, nom: mat.nom, cant: cant}); }
+
+    this.save();
+    this.toast(`Transferido a ${m_id}`);
+    this.renderAdmBodega();
+    document.getElementById('t-cant').value = '';
+  },
+
+  renderAdmMoviles() {
+    const sel = document.getElementById('m-users');
+    sel.innerHTML = S.users.filter(u => u.rol === 'tec_lider' || u.rol === 'aux').map(u => `<option value="${u.id}">${u.nombre} (${u.rol})</option>`).join('');
+
+    const list = document.getElementById('list-adm-moviles');
+    list.innerHTML = S.moviles.length ? S.moviles.map(m => {
+      const names = m.miembros.map(mid => S.users.find(u=>u.id===mid)?.nombre).join(', ');
+      return `<div class="card card-body">
+        <h4 style="color:var(--cyan)">🚚 ${m.id}</h4>
+        <small style="color:var(--muted)">Integrantes (${m.miembros.length}): ${names}</small>
+        <div style="margin-top:10px; font-size:11px; background:var(--srf3); padding:8px; border-radius:8px;">
+          <b>Materiales:</b> ${m.inv.map(i => `${i.nom}(${i.cant})`).join(', ') || 'Sin stock'}
+        </div>
+      </div>`;
+    }).join('') : '<small>Sin móviles.</small>';
+  },
+
+  crearMovil() {
+    const id = document.getElementById('m-id').value;
+    const sel = document.getElementById('m-users');
+    const seleccionados = Array.from(sel.selectedOptions).map(opt => opt.value);
+
+    if(!id) return this.toast("Escriba ID de móvil");
+    if(seleccionados.length < 2 || seleccionados.length > 5) return this.toast("Debe tener entre 2 y 5 integrantes");
+    if(S.moviles.find(m => m.id === id)) return this.toast("El ID ya existe");
+
+    S.moviles.push({ id, miembros: seleccionados, inv: [] });
+    this.save();
+    this.toast("Móvil creada");
+    this.renderAdmMoviles();
+    document.getElementById('m-id').value = '';
+  },
+
+  renderAdmCfg() {
+    const list = document.getElementById('list-adm-usuarios');
+    list.innerHTML = S.users.map(u => `<div class="data-row">
+      <div><b>${u.nombre}</b><br><small>${u.user}</small></div>
+      <div class="badge bg-blu">${u.rol}</div>
+    </div>`).join('');
+  },
+
+  crearUsuario() {
+    const n = document.getElementById('u-nombre').value, u = document.getElementById('u-user').value,
+          p = document.getElementById('u-pass').value, r = document.getElementById('u-rol').value;
+    if(!n || !u || !p) return this.toast("Faltan datos");
+    if(S.users.find(x => x.user === u)) return this.toast("Usuario ya existe");
+
+    S.users.push({id: this.uid(), nombre: n, user: u, pass: p, rol: r});
+    this.save();
+    this.toast("Usuario creado");
+    this.renderAdmCfg();
+  },
+
+  // ------------------------------------------
+  // LÓGICA TÉCNICO LÍDER & AUXILIAR
+  // ------------------------------------------
+  renderTecInicio() {
+    const miMovil = S.moviles.find(m => m.miembros.includes(user.id));
+    if(miMovil && user.rol === 'tec_lider') {
+      const names = miMovil.miembros.map(mid => S.users.find(u=>u.id===mid)?.nombre).join('<br>• ');
+      document.getElementById('list-tec-cuadrilla').innerHTML = `<h4 style="color:var(--cyan); margin-bottom:5px;">Móvil Asignada: ${miMovil.id}</h4><small>• ${names}</small>`;
+      
+      const misOts = S.ots.filter(o => o.movil_id === miMovil.id && o.estado !== 'finalizada');
+      document.getElementById('c-inst').textContent = misOts.filter(o=>o.tipo==='Instalación').length;
+      document.getElementById('c-migr').textContent = misOts.filter(o=>o.tipo==='Migración').length;
+      document.getElementById('c-proy').textContent = misOts.filter(o=>o.tipo==='Proyecto').length;
+      document.getElementById('c-repl').textContent = misOts.filter(o=>o.tipo==='Replanteo').length;
+      document.getElementById('c-desm').textContent = misOts.filter(o=>o.tipo==='Desmonte').length;
+    }
+  },
+
+  abrirTurno(tipo) {
+    tempTurnoTipo = tipo;
+    tempGeo = {lat:null, lng:null};
+    tempFoto = null;
+    document.getElementById('turno-preview').innerHTML = '';
+    document.getElementById('btn-guardar-turno').style.display = 'none';
+    this.ui.openDrawer('dr-turno');
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          tempGeo.lat = pos.coords.latitude; tempGeo.lng = pos.coords.longitude;
+          document.getElementById('turno-geo').textContent = `📍 Ubicación capturada con éxito`;
+          this.checkTurnoReady();
+        },
+        (err) => { 
+          document.getElementById('turno-geo').textContent = "⚠️ Error GPS. Se guardará sin ubicación."; 
+          this.checkTurnoReady();
+        }
+      );
+    } else {
+      document.getElementById('turno-geo').textContent = "⚠️ Dispositivo sin soporte de GPS.";
+      this.checkTurnoReady();
+    }
+  },
+
+  previewFoto(input) {
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        tempFoto = e.target.result;
+        document.getElementById('turno-preview').innerHTML = `<img src="${tempFoto}">`;
+        this.checkTurnoReady();
+      }
+      reader.readAsDataURL(input.files[0]);
+    }
+  },
+
+  checkTurnoReady() {
+    if(tempFoto) document.getElementById('btn-guardar-turno').style.display = 'block';
+  },
+
+  guardarTurno() {
+    const d = new Date();
+    S.jornadas.push({
+      id: this.uid(), user_id: user.id, tipo: tempTurnoTipo,
+      f: d.toLocaleDateString('es-CO'), hora: d.toLocaleTimeString('es-CO'),
+      lat: tempGeo.lat, lng: tempGeo.lng, 
+      foto: tempFoto
+    });
+    this.save();
+    this.toast("Jornada registrada correctamente");
+    this.ui.closeDrawer('dr-turno');
+  },
+
+  verOTsPorTipo(tipo) {
+    const miMovil = S.moviles.find(m => m.miembros.includes(user.id));
+    if(!miMovil) return this.toast("No tienes móvil asignada");
+    
+    document.getElementById('t-ots-title').textContent = `Mis OTs: ${tipo}`;
+    const misOts = S.ots.filter(o => o.movil_id === miMovil.id && o.tipo === tipo);
+    document.getElementById('list-tec-ots').innerHTML = misOts.length ? misOts.map(o => this.tplOTCardTec(o)).join('') : '<small>Sin OTs de este tipo.</small>';
+    
+    this.ui.nav('tec', 'ots', document.querySelector('#bot-nav-tec .bn-item:nth-child(2)'));
+  },
+
+  verTodasOTsTec(btnEl) {
+    const miMovil = S.moviles.find(m => m.miembros.includes(user.id));
+    if(!miMovil) return this.toast("No tienes móvil asignada");
+    document.getElementById('t-ots-title').textContent = `Todas mis OTs`;
+    const misOts = S.ots.filter(o => o.movil_id === miMovil.id);
+    document.getElementById('list-tec-ots').innerHTML = misOts.length ? misOts.map(o => this.tplOTCardTec(o)).join('') : '<small>Sin OTs asignadas.</small>';
+    this.ui.nav('tec', 'ots', btnEl);
+  },
+
+  renderTecBodega() {
+    const miMovil = S.moviles.find(m => m.miembros.includes(user.id));
+    const list = document.getElementById('list-tec-bodega');
+    if(!miMovil || !miMovil.inv.length) { list.innerHTML = '<small>No hay inventario.</small>'; return; }
+    list.innerHTML = miMovil.inv.map(i => `<div class="data-row"><div><b>${i.nom}</b></div><div style="font-weight:900; color:var(--cyan)">${i.cant}</div></div>`).join('');
+  },
+
+  abrirGestionOT(idOT) {
+    currentOT = S.ots.find(o => o.id === idOT);
+    tempMatC = []; tempMatD = [];
+    document.getElementById('got-cliente').textContent = currentOT.cliente;
+    document.getElementById('got-dir').textContent = currentOT.dir;
+    
+    const miMovil = S.moviles.find(m => m.id === currentOT.movil_id);
+    document.getElementById('got-mat-c').innerHTML = miMovil.inv.map(i => `<option value="${i.id}">${i.nom} (Disp:${i.cant})</option>`).join('');
+    
+    document.getElementById('list-got-c').innerHTML = '';
+    document.getElementById('list-got-d').innerHTML = '';
+
+    const reqDev = (currentOT.tipo === 'Migración' || currentOT.tipo === 'Desmonte');
+    document.getElementById('sec-devolucion').style.display = reqDev ? 'block' : 'none';
+    document.getElementById('div-devolucion').style.display = reqDev ? 'block' : 'none';
+
+    this.ui.openDrawer('dr-gestion-ot');
+  },
+
+  addMaterial(tipo) {
+    if(tipo === 'consumido') {
+      const s = document.getElementById('got-mat-c');
+      if(!s.value) return;
+      const nom = s.options[s.selectedIndex].text.split(' (')[0];
+      const cant = parseInt(document.getElementById('got-cant-c').value);
+      if(!cant || cant<=0) return;
+      tempMatC.push({id: s.value, nom, cant});
+      document.getElementById('list-got-c').innerHTML += `<li>${cant}x ${nom}</li>`;
+      document.getElementById('got-cant-c').value = '';
+    } else {
+      const nom = document.getElementById('got-mat-d').value;
+      const cant = parseInt(document.getElementById('got-cant-d').value);
+      if(!nom || !cant || cant<=0) return;
+      tempMatD.push({nom, cant});
+      document.getElementById('list-got-d').innerHTML += `<li>${cant}x ${nom}</li>`;
+      document.getElementById('got-cant-d').value = '';
+      document.getElementById('got-mat-d').value = '';
+    }
+  },
+
+  finalizarOT() {
+    const miMovil = S.moviles.find(m => m.id === currentOT.movil_id);
+    
+    for(let mc of tempMatC) {
+      let invItem = miMovil.inv.find(i => i.id === mc.id);
+      if(invItem) {
+        if(invItem.cant < mc.cant) return this.toast(`Stock insuficiente de ${mc.nom} en móvil`);
+        invItem.cant -= mc.cant;
+      }
+    }
+
+    currentOT.estado = 'finalizada';
+    currentOT.f_fin = new Date().toISOString();
+    currentOT.mat_c = tempMatC;
+    currentOT.mat_d = tempMatD;
+
+    this.save();
+    this.toast("OT Finalizada Correctamente");
+    this.ui.closeDrawer('dr-gestion-ot');
+    this.renderTecInicio();
+    this.verTodasOTsTec(document.querySelector('#bot-nav-tec .bn-item:nth-child(2)'));
+  },
+
+  // ------------------------------------------
+  // LÓGICA DIRECTIVO (DASHBOARD)
+  // ------------------------------------------
+  renderDirDash() {
+    const ots = S.ots;
+    const stats = { inst:0, migr:0, proy:0, desm:0, repl:0, ag:0, fin:0 };
+    ots.forEach(o => {
+      if(o.tipo === 'Instalación') stats.inst++;
+      else if(o.tipo === 'Migración') stats.migr++;
+      else if(o.tipo === 'Proyecto') stats.proy++;
+      else if(o.tipo === 'Desmonte') stats.desm++;
+      else if(o.tipo === 'Replanteo') stats.repl++;
+      
+      if(o.estado === 'finalizada') stats.fin++; else stats.ag++;
+    });
+
+    const ctxEst = document.getElementById('chart-estado').getContext('2d');
+    if(dirCharts.est) dirCharts.est.destroy();
+    dirCharts.est = new Chart(ctxEst, {
+      type: 'doughnut',
+      data: { labels: ['Agendadas/En Proceso', 'Finalizadas'], datasets: [{ data: [stats.ag, stats.fin], backgroundColor: ['#f59e0b', '#10b981'], borderWidth: 0 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins:{legend:{position:'bottom'}} }
+    });
+
+    const ctxTip = document.getElementById('chart-tipos').getContext('2d');
+    if(dirCharts.tip) dirCharts.tip.destroy();
+    dirCharts.tip = new Chart(ctxTip, {
+      type: 'bar',
+      data: { labels: ['Inst', 'Migr', 'Proy', 'Desm', 'Repl'], datasets: [{ label:'Cantidades', data: [stats.inst, stats.migr, stats.proy, stats.desm, stats.repl], backgroundColor: '#ff5722', borderRadius: 5 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}} }
+    });
+
+    const list = document.getElementById('list-dir-rendimiento');
+    list.innerHTML = S.moviles.map(m => {
+      const t = ots.filter(o => o.movil_id === m.id).length;
+      const f = ots.filter(o => o.movil_id === m.id && o.estado === 'finalizada').length;
+      const perc = t===0 ? 0 : Math.round((f/t)*100);
+      return `<div class="data-row">
+        <div><b>${m.id}</b><br><small>${f} de ${t} OTs</small></div>
+        <div style="font-weight:900; color:var(--cyan)">${perc}% Eficiencia</div>
+      </div>`;
+    }).join('') || '<small>Sin datos de móviles</small>';
+  },
+
+
+  // ------------------------------------------
+  // EXPORTACIONES (CSV)
+  // ------------------------------------------
+  exportarOTsTotal() { this.downloadCSV(S.ots, 'Reporte_Total_OTs'); },
+  
+  exportarOTsMovil() {
+    const m = document.getElementById('exp-movil').value;
+    const d1 = document.getElementById('exp-d1').value;
+    const d2 = document.getElementById('exp-d2').value;
+
+    let filtradas = S.ots;
+    if(m !== 'todas') filtradas = filtradas.filter(o => o.movil_id === m);
+    if(d1 && d2) {
+      const fd1 = new Date(d1).getTime();
+      const fd2 = new Date(d2).getTime() + 86400000; 
+      filtradas = filtradas.filter(o => {
+        const t = new Date(o.f_crea).getTime();
+        return t >= fd1 && t <= fd2;
+      });
+    }
+
+    this.downloadCSV(filtradas, `Reporte_OTs_${m}`);
+    this.ui.closeDrawer('dr-export-movil');
+  },
+
+  downloadCSV(ots, filename) {
+    if(!ots.length) return this.toast("No hay datos para exportar");
+    let csv = 'ID,Tipo,Cliente,Direccion,Movil,Estado,FechaCrea,FechaFin,MatConsumido,MatDevuelto\n';
+    ots.forEach(o => {
+      const mc = o.mat_c.map(m=>`${m.cant}x ${m.nom}`).join(' | ');
+      const md = o.mat_d.map(m=>`${m.cant}x ${m.nom}`).join(' | ');
+      const f1 = new Date(o.f_crea).toLocaleString('es-CO');
+      const f2 = o.f_fin ? new Date(o.f_fin).toLocaleString('es-CO') : '';
+      csv += `"${o.id}","${o.tipo}","${o.cliente}","${o.dir}","${o.movil_id}","${o.estado}","${f1}","${f2}","${mc}","${md}"\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = filename + ".csv";
+    link.click();
+  },
+
+  // ------------------------------------------
+  // UTILIDADES UI
+  // ------------------------------------------
+  tplOTCard(o) {
+    const bdg = o.estado === 'finalizada' ? '<span class="badge bg-grn">Finalizada</span>' : '<span class="badge bg-amb">Agendada</span>';
+    const matStr = o.mat_c.map(m=>`${m.cant} ${m.nom}`).join(', ');
+    const devStr = o.mat_d.map(m=>`${m.cant} ${m.nom}`).join(', ');
+    return `
+      <div class="card card-body" onclick="app.verOTAdmin('${o.id}')" style="cursor:pointer">
+        <div style="display:flex;justify-content:space-between">
+          <div style="font-weight:800; color:var(--royal-dk)">${o.cliente}</div>
+          ${bdg}
+        </div>
+        <div style="font-size:12px; color:var(--muted); margin-top:5px;">
+          ${o.tipo} | Móvil: ${o.movil_id} <br>
+          ${o.dir}
+        </div>
+        ${o.estado === 'finalizada' ? `
+          <div style="margin-top:10px; font-size:11px; padding-top:8px; border-top:1px dashed var(--bdr)">
+            <b>Consumo:</b> ${matStr || 'Ninguno'}<br>
+            ${o.mat_d.length ? `<b style="color:var(--cyan)">Devuelto:</b> ${devStr}` : ''}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  },
+
+  tplOTCardTec(o) {
+    const isLider = user.rol === 'tec_lider';
+    const bdg = o.estado === 'finalizada' ? '<span class="badge bg-grn">Completada</span>' : '<span class="badge bg-amb">En Proceso</span>';
+    return `
+      <div class="card card-body">
+        <div style="display:flex;justify-content:space-between">
+          <div style="font-weight:800; color:var(--royal-dk)">${o.cliente}</div>
+          ${bdg}
+        </div>
+        <div style="font-size:12px; color:var(--muted); margin:5px 0 10px;">${o.tipo} | ${o.dir}</div>
+        ${(isLider && o.estado !== 'finalizada') ? `<button class="btn btn-p btn-sm btn-w" onclick="app.abrirGestionOT('${o.id}')">Gestionar OT</button>` : ''}
+      </div>
+    `;
+  },
+
+  verOTAdmin(id) {
+    const o = S.ots.find(x => x.id === id);
+    let html = `
+      <h4>${o.cliente}</h4>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:15px">${o.tipo} - ${o.estado.toUpperCase()}</p>
+      <div class="fg"><label class="fl">Dirección</label><div class="fi">${o.dir}</div></div>
+      <div class="fg"><label class="fl">Móvil Asignada</label><div class="fi">${o.movil_id}</div></div>
+      <div class="fg"><label class="fl">Fechas</label><div class="fi">Crea: ${new Date(o.f_crea).toLocaleString('es-CO')}<br>Fin: ${o.f_fin ? new Date(o.f_fin).toLocaleString('es-CO') : 'N/A'}</div></div>
+    `;
+    if(o.estado === 'finalizada') {
+      html += `
+        <div class="sec-title">Material Consumido</div>
+        <ul style="font-size:13px; padding-left:20px">${o.mat_c.map(m=>`<li>${m.cant}x ${m.nom}</li>`).join('') || '<li>Ninguno</li>'}</ul>
+        <div class="sec-title">Material Devuelto</div>
+        <ul style="font-size:13px; padding-left:20px">${o.mat_d.map(m=>`<li>${m.cant}x ${m.nom}</li>`).join('') || '<li>Ninguno</li>'}</ul>
+      `;
+    }
+    document.getElementById('det-ot-body').innerHTML = html;
+    this.ui.openDrawer('dr-ver-ot');
+  },
+
+  verFoto(b64) {
+    document.getElementById('visor-img').src = b64;
+    this.ui.openDrawer('dr-foto');
+  },
+
+  ui: {
+    nav(role, pg, btnEl) {
+      document.querySelectorAll(`#scr-${role} .page`).forEach(p => p.classList.remove('active'));
+      document.getElementById(`pg-${role}-${pg}`).classList.add('active');
+      
+      if(btnEl) {
+        const p = btnEl.parentElement;
+        p.querySelectorAll('.bn-item').forEach(b => b.classList.remove('active'));
+        btnEl.classList.add('active');
+      }
+
+      if(role==='adm' && pg==='inicio') app.renderAdmInicio();
+      if(role==='adm' && pg==='ots') app.renderAdmOTs();
+      if(role==='adm' && pg==='bodega') app.renderAdmBodega();
+      if(role==='adm' && pg==='moviles') app.renderAdmMoviles();
+      if(role==='adm' && pg==='cfg') app.renderAdmCfg();
+      
+      if(role==='tec' && pg==='inicio') app.renderTecInicio();
+      if(role==='tec' && pg==='bodega') app.renderTecBodega();
+    },
+    openDrawer(id) { document.getElementById(id).classList.add('open'); },
+    closeDrawer(id) { document.getElementById(id).classList.remove('open'); }
+  }
+};
+
+window.onload = () => app.init();
+
+</script>
+</body>
+</html>
